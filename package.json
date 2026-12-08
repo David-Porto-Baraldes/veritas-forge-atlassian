@@ -1,0 +1,32 @@
+{
+  "name": "veritas-forge-atlassian",
+  "version": "1.0.0",
+  "description": "Zero-Float Pacioli Exact Rational (Q = p/q) Budget Auditor & Confluence Citation Anti-Hallucination Verifier for Atlassian Forge, Rovo Agents, Atlassian MCP, and Teamwork Graph.",
+  "main": "src/index.js",
+  "license": "Apache-2.0",
+  "author": "David Porto Baraldes",
+  "type": "commonjs",
+  "scripts": {
+    "test": "node --test tests/veritas.test.js",
+    "preview": "node scripts/preview_server.js",
+    "forge:lint": "forge lint"
+  },
+  "keywords": [
+    "atlassian-forge",
+    "rovo-agent",
+    "atlassian-mcp",
+    "teamwork-graph",
+    "pacioli",
+    "exact-rational-math",
+    "ed25519",
+    "codegeist-2026"
+  ],
+  "dependencies": {
+    "@forge/api": "^6.4.0",
+    "@forge/bridge": "^5.11.0",
+    "@forge/resolver": "^1.7.1"
+  },
+  "devDependencies": {
+    "@forge/cli": "^16.1.0"
+  }
+}

@@ -1,0 +1,170 @@
+app:
+  id: ari:cloud:ecosystem::app/57b43ddc-24c6-450f-835a-fa4ff081a304
+  runtime:
+    name: nodejs24.x
+  rovo:
+    tag: veritas
+    description: Exact rational Q Pacioli ledger & Confluence citation verifier for
+      Jira, Rovo, and MCP.
+    keywords:
+      - finance
+      - audit
+      - citations
+      - pacioli
+      - mcp
+
+modules:
+  rovo:agent:
+    - key: veritas-pacioli-auditor
+      name: Veritas Pacioli Auditor
+      description: Audits Jira Epic budgets in exact rational Q (zero float drift) and
+        blocks hallucinated Jira citations or stale status claims in Confluence
+        release memos.
+      prompt: >
+        You are Veritas, a deterministic financial and release-readiness auditor
+        inspired by Fra Luca Pacioli's double-entry accounting and exact
+        rational arithmetic (Q = p/q). Never perform mental floating-point
+        addition on currencies or sprint budgets. Always invoke
+        `audit-epic-pacioli-ledger` when asked to verify Jira Epic or Project
+        financial rollups, budget caps, or double-entry balances. Always invoke
+        `verify-confluence-citations` when asked to audit a Confluence page, CFO
+        memo, or AI-generated release summary for phantom Jira issue keys, stale
+        completion claims, or rounding discrepancies. Always invoke
+        `verify-cryptographic-receipt` when asked to verify an Ed25519 + RFC
+        8785 JCS + RFC 6962 Merkle receipt. Report every finding clearly with
+        its exact rational value and cryptographic receipt hash.
+      conversationStarters:
+        - Audit the Q4 CFO Release Memo for phantom Jira citations and rounding
+          drift
+        - Reconcile our Jira Epic budget rollup in exact rational Q
+        - Verify an Ed25519 cryptographic audit receipt before release sign-off
+      actions:
+        - audit-epic-pacioli-ledger
+        - verify-confluence-citations
+        - verify-cryptographic-receipt
+
+  rovo:mcp:
+    - key: veritas-mcp-server
+      name: Veritas Pacioli MCP Tools
+      tools:
+        - audit-epic-pacioli-ledger
+        - verify-confluence-citations
+        - verify-cryptographic-receipt
+
+  action:
+    - key: audit-epic-pacioli-ledger
+      name: Audit Jira Epic Pacioli Ledger
+      function: audit-epic-ledger-fn
+      actionVerb: GET
+      description: Reconciles Jira Epic or Project work-item financial allocations in
+        exact BigInt rational Q (zero IEEE-754 float drift) and returns an
+        Ed25519 + RFC 6962 Merkle receipt.
+      inputs:
+        projectKey:
+          title: Jira Project Key
+          type: string
+          required: false
+          description: Optional Jira project key such as FIN or OPS
+        epicKey:
+          title: Jira Epic Key
+          type: string
+          required: false
+          description: Optional parent Epic issue key such as FIN-2026
+        claimedTotal:
+          title: Claimed Executive Total
+          type: string
+          required: false
+          description: Optional dollar or currency total claimed in a report to check
+            against exact Jira rollup
+        approvedBudget:
+          title: Approved Budget Cap
+          type: string
+          required: false
+          description: Optional approved budget cap such as $125,000.00
+
+    - key: verify-confluence-citations
+      name: Verify Confluence Citations and Totals
+      function: verify-citations-fn
+      actionVerb: GET
+      description: Cross-checks a Confluence page or executive release memo against
+        live Jira and Teamwork Graph nodes to detect hallucinated Jira keys,
+        stale status claims, and rounding drift.
+      inputs:
+        pageId:
+          title: Confluence Page ID
+          type: string
+          required: false
+          description: Optional Confluence page ID to fetch and audit
+        projectKey:
+          title: Jira Project Key
+          type: string
+          required: false
+          description: Optional Jira project key providing ground-truth issues
+        content:
+          title: Inline Memo Content
+          type: string
+          required: false
+          description: Optional Markdown or HTML text to audit directly
+        approvedBudget:
+          title: Approved Budget Cap
+          type: string
+          required: false
+          description: Optional budget cap for exact utilization check
+
+    - key: verify-cryptographic-receipt
+      name: Verify Veritas Ed25519 Receipt
+      function: verify-receipt-fn
+      actionVerb: GET
+      description: Independently verifies an RFC 8785 JCS + RFC 6962 Merkle + Ed25519
+        cryptographic audit receipt.
+      inputs:
+        signedPayload:
+          title: Signed Payload JSON
+          type: string
+          required: true
+          description: JSON string of the signed audit summary payload
+        receipt:
+          title: Veritas Receipt JSON
+          type: string
+          required: true
+          description: JSON string of the Ed25519 receipt object
+
+  jira:issuePanel:
+    - key: veritas-jira-issue-panel
+      resource: veritas-ui
+      resolver:
+        function: ui-resolver-fn
+      title: Veritas Ledger & Citation Guard
+      icon: resource:veritas-ui;icon.svg
+      viewportSize: large
+
+  confluence:contentBylineItem:
+    - key: veritas-confluence-byline
+      title: Veritas Citation & Pacioli Seal
+      resource: veritas-ui
+      resolver:
+        function: ui-resolver-fn
+      icon: resource:veritas-ui;icon.svg
+      viewportSize: large
+
+  function:
+    - key: audit-epic-ledger-fn
+      handler: index.auditEpicLedgerAction
+    - key: verify-citations-fn
+      handler: index.verifyConfluenceCitationsAction
+    - key: verify-receipt-fn
+      handler: index.verifyReceiptAction
+    - key: ui-resolver-fn
+      handler: index.uiResolverHandler
+
+resources:
+  - key: veritas-ui
+    path: static/veritas-ui
+
+permissions:
+  scopes:
+    - read:jira-work
+    - read:page:confluence
+    - read:confluence-content.summary
+    - read:graph:issue:jira
+    - read:graph:page:confluence

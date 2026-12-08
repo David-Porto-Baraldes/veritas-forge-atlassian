@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Veritas Ledger &amp; Citation Guard — Atlassian Forge · Rovo · MCP</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div class="brand-title">
+        <div class="shield-icon">ℚ</div>
+        <div>
+          <h1>Veritas Ledger &amp; Citation Guard</h1>
+          <div class="subtitle">Zero-Float Pacioli Exact Rational Auditor (&#x211A;) + Anti-Hallucination Citation Verifier for Jira, Confluence, Rovo &amp; Atlassian MCP</div>
+        </div>
+      </div>
+      <div class="pill-group">
+        <span class="pill">rovo:agent</span>
+        <span class="pill">rovo:mcp (3 Tools)</span>
+        <span class="pill">Teamwork Graph</span>
+        <span class="pill">RFC 8785 JCS + Ed25519</span>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <button id="btn-audit-drift" class="primary">1. Audit CFO Release Memo (Detect Drift &amp; Hallucinations)</button>
+      <button id="btn-reconcile-clean" class="clean-btn">2. Auto-Reconcile to Jira Ground Truth (Exact ℚ Pass)</button>
+      <button id="btn-verify-sig">3. Verify Ed25519 + RFC 6962 Receipt Signature</button>
+    </div>
+
+    <div id="verdict-banner" class="verdict-banner verdict-RED">
+      <div>
+        <div id="verdict-title" class="verdict-tag">INITIALIZING VERITAS ENGINE...</div>
+        <div id="verdict-sub" class="verdict-subtext">Connecting to Atlassian Forge Bridge &amp; Pacioli Rational Verifier...</div>
+      </div>
+      <div id="sig-badge" class="pill pill-mono">Ed25519: READY</div>
+    </div>
+
+    <div class="metrics-row">
+      <div class="metric-card">
+        <div class="metric-label">Exact Jira Sum (ℚ)</div>
+        <div id="m-exact-sum" class="metric-value">$0.00</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Claimed vs Exact Delta</div>
+        <div id="m-delta" class="metric-value">$0.00</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Citation Grounding</div>
+        <div id="m-grounding" class="metric-value">100.00%</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Approved Budget Cap</div>
+        <div id="m-budget" class="metric-value">$140,000.00</div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="panel">
+        <h2>
+          <span>Confluence / Rovo Release Memo &amp; Jira Ground Truth</span>
+          <span class="muted-hint">Editable Live Sandbox</span>
+        </h2>
+        <label class="field-label" for="input-budget">Approved Epic Budget Cap:</label>
+        <input id="input-budget" type="text" value="$140,000.00" />
+
+        <label class="field-label" for="input-memo">Executive Memo / Confluence Body (HTML or Markdown):</label>
+        <textarea id="input-memo"></textarea>
+        <button id="btn-run-editor" class="full-width-btn">Re-Run Exact Pacioli &amp; Citation Audit on Edited Text</button>
+
+        <h2 class="panel-subhead">Live Jira / Teamwork Graph Work Items</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Key</th>
+              <th>Summary</th>
+              <th>Jira Status</th>
+              <th>Exact Allocation</th>
+            </tr>
+          </thead>
+          <tbody id="jira-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="panel">
+        <h2>
+          <span>Deterministic Findings &amp; Cryptographic Notary Receipt</span>
+          <span id="finding-count" class="pill">0 findings</span>
+        </h2>
+        <div id="findings-container"></div>
+
+        <h2 class="receipt-header">
+          <span>RFC 6962 Merkle + Ed25519 Signed Audit Receipt</span>
+          <span class="mono-hint">HU-PACIOLI-VERITAS-FORGE-v1.0</span>
+        </h2>
+        <pre id="receipt-pre" class="receipt-box"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
