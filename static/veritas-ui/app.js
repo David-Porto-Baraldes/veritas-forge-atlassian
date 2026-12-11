@@ -543,6 +543,23 @@
         console.warn('Initial getContextAudit fallback:', err);
       }
     }
+    const params = new URLSearchParams(window.location.search || '');
+    const demoMode = params.get('demo');
+    if (demoMode === 'clean') {
+      await runAuditWithExtendedGraph(CLEAN_MEMO);
+      document.getElementById('btn-verify-sig').click();
+      return;
+    }
+    if (demoMode === 'escrow-hold') {
+      document.getElementById('input-memo').value = DRIFT_MEMO;
+      document.getElementById('btn-escrow-hold').click();
+      return;
+    }
+    if (demoMode === 'escrow-release') {
+      document.getElementById('input-memo').value = CLEAN_MEMO;
+      document.getElementById('btn-escrow-release').click();
+      return;
+    }
     await runAuditWithExtendedGraph(DRIFT_MEMO);
   }
 

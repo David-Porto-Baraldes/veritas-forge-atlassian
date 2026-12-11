@@ -27,6 +27,10 @@
 ### 3. Reconciled Exact Rational $\mathbb{Q}$ Pass + Independent Ed25519 Verification (`VERIFIED_EXACT`)
 ![Veritas Custom UI Verified Exact](./docs/veritas-ed25519-verified.png)
 
+### 4. Multi-Currency (`USD/EUR/GBP/JPY`) & Teamwork Graph Dependency DAG Escrow Gate (`FAIL_HOLD_ESCROW` vs `VERIFIED_RELEASE_ESCROW`)
+![Veritas 368-Titan Escrow Gate Hold](./docs/veritas-escrow-dag-hold.png)
+![Veritas 368-Titan Escrow Gate Release](./docs/veritas-escrow-dag-release.png)
+
 ---
 
 ## 1. The Problem: Floating-Point Drift & AI Citation Hallucinations in Enterprise Sign-Offs
