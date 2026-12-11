@@ -131,7 +131,7 @@ modules:
 
     - key: audit-milestone-escrow-dag
       name: Audit Multi-Currency Escrow and DAG
-      function: audit-milestone-escrow-fn
+      function: audit-escrow-dag-fn
       actionVerb: GET
       description: Reconciles multi-currency Jira Epics (USD, EUR, GBP, JPY) in
         exact BigInt Q, audits Teamwork Graph dependency DAGs and secret leaks,
@@ -195,7 +195,7 @@ modules:
       handler: index.verifyConfluenceCitationsAction
     - key: verify-receipt-fn
       handler: index.verifyReceiptAction
-    - key: audit-milestone-escrow-fn
+    - key: audit-escrow-dag-fn
       handler: index.auditMilestoneEscrowDagAction
     - key: ui-resolver-fn
       handler: index.uiResolverHandler
