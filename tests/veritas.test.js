@@ -25,7 +25,21 @@ const {
   auditEpicLedgerAction,
   verifyConfluenceCitationsAction,
   verifyReceiptAction,
+  auditMilestoneEscrowDagAction,
 } = require('../src/index');
+
+const {
+  RationalQ,
+  reconcileMultiCurrencyEpic,
+  auditTeamworkGraphDag,
+  scanReleaseMetadataSanctuary,
+  buildRfc6962MerkleTree,
+  generateInclusionProof,
+  verifyInclusionProof,
+  evaluateMilestoneEscrowGate,
+  verifyMilestoneCertificate,
+  runSelfTests,
+} = require('../src/veritas_milestone_escrow_dag');
 
 const { createLocalPreviewServer } = require('../scripts/preview_server');
 
@@ -246,6 +260,7 @@ test('7. Local preview server responds with HTTP 200 health & live audit invocat
     'manifest.yml',
     'SKILL.md',
     'src/veritas_exact_math.js',
+    'src/veritas_milestone_escrow_dag.js',
     'src/index.js',
     'static/veritas-ui/index.html',
     'static/veritas-ui/app.js',
@@ -255,4 +270,176 @@ test('7. Local preview server responds with HTTP 200 health & live audit invocat
     const text = fs.readFileSync(path.join(rootDir, rel), 'utf8');
     assert.equal(text.includes(forbiddenTokenPrefix), false, `Secret token prefix leaked in ${rel}`);
   }
+});
+
+test('8. 368-Titan Self-Hosted Suite kills 8/8 adversarial mutants in < 150 ms with zero floats', () => {
+  const selfRes = runSelfTests();
+  assert.equal(selfRes.schemaVersion, 'HU-VERITAS-MILESTONE-ESCROW-DAG/1.0');
+  assert.equal(selfRes.allPassed, true);
+  assert.equal(selfRes.mutantsKilled, 8);
+  assert.equal(selfRes.totalMutants, 8);
+  assert.ok(selfRes.elapsedMs < 150, `Expected < 150 ms, got ${selfRes.elapsedMs} ms`);
+});
+
+test('9. RationalQ enforces strict float rejection and exact BigInt half-to-even banker rounding', () => {
+  assert.throws(() => RationalQ.parse(0.1), /RATIONAL_FLOAT_OR_UNSAFE_NUMBER_REJECTED/);
+  assert.equal(RationalQ.parse('5/2').toDecimalString(0), '2');
+  assert.equal(RationalQ.parse('7/2').toDecimalString(0), '4');
+  assert.equal(RationalQ.parse('-5/2').toDecimalString(0), '-2');
+  assert.equal(RationalQ.parse('-7/2').toDecimalString(0), '-4');
+  assert.equal(RationalQ.parse('($1,250.75)').toFractionString(), '-5003/4');
+});
+
+test('10. Multi-Currency Epic Rollup reconciles USD, EUR, GBP & JPY in exact Q with zero float drift', () => {
+  const rep = reconcileMultiCurrencyEpic({
+    epicKey: 'FIN-GLOBAL-4CCY',
+    baseCurrency: 'USD',
+    fxRatesToBase: { USD: '1', EUR: '27/25', GBP: '63/50', JPY: '1/150' },
+    approvedBudgetBase: '$125,000.00',
+    claimedExecutiveTotalBase: '$108,820.03',
+    workItems: [
+      { id: 'FIN-101', currency: 'USD', amount: '$42,333.34' },
+      { id: 'FIN-102', currency: 'EUR', amount: '€25,000.00' },
+      { id: 'FIN-103', currency: 'GBP', amount: '£20,000.00' },
+      { id: 'FIN-104', currency: 'JPY', amount: '¥2,143,003.50' },
+    ],
+  });
+  assert.equal(rep.balanced, true);
+  assert.equal(rep.totalBase.rat, '10882003/100');
+  assert.equal(rep.totalBase.dec, '108820.03');
+  assert.equal(rep.findings.length, 0);
+});
+
+test('11. Teamwork Graph DAG auditor detects disconnected cycles, phantom citations & transitive blockers', () => {
+  const cycleDag = auditTeamworkGraphDag({
+    nodes: [
+      { key: 'ROOT-1', kind: 'confluence_page', status: 'Approved', requiredForRelease: true, dependsOn: [] },
+      { key: 'CYC-A', kind: 'jira_issue', status: 'Done', requiredForRelease: false, dependsOn: ['CYC-B'] },
+      { key: 'CYC-B', kind: 'jira_issue', status: 'Done', requiredForRelease: false, dependsOn: ['CYC-A'] },
+    ],
+    citedKeys: ['ROOT-1', 'GHOST-404'],
+  });
+  assert.equal(cycleDag.isAcyclic, false);
+  assert.ok(cycleDag.findings.some((f) => f.code === 'DAG_DEPENDENCY_CYCLE'));
+  assert.ok(cycleDag.findings.some((f) => f.code === 'PHANTOM_GRAPH_NODE' && f.target === 'GHOST-404'));
+});
+
+test('12. Rule 14 Zero-PII & Secret Sanctuary blocks leaked API tokens and emails without echoing secrets', () => {
+  const secretTok = ['ATATT', '3xFfGF0', 'liveLeakTestToken12345'].join('');
+  const scan = scanReleaseMetadataSanctuary({
+    memo: `Contact cfo.private@company.example or use ${secretTok}`,
+  });
+  assert.equal(scan.clean, false);
+  assert.ok(scan.findingCodes.includes('PII_EMAIL_LEAK'));
+  assert.ok(scan.findingCodes.includes('SECRET_TOKEN_LEAK'));
+  assert.equal(JSON.stringify(scan).includes(secretTok), false);
+});
+
+test('13. RFC 6962 odd-leaf (n=7) inclusion proofs verify with constant-time digest check & reject tampering', () => {
+  const leaves = ['L0', 'L1', 'L2', 'L3', 'L4', 'L5', 'L6'];
+  const tree = buildRfc6962MerkleTree(leaves);
+  for (let i = 0; i < leaves.length; i += 1) {
+    const proof = generateInclusionProof(leaves, i);
+    assert.equal(verifyInclusionProof(leaves[i], i, 7, proof, tree.rootHex), true);
+    assert.equal(verifyInclusionProof(`${leaves[i]}_x`, i, 7, proof, tree.rootHex), false);
+  }
+});
+
+test('14. Rovo/MCP Tool #4 (audit-milestone-escrow-dag) enforces Cost-Zero-Stop on blocked graph and unlocks 3 tranches when clean', async () => {
+  const blockedRes = await auditMilestoneEscrowDagAction({ mode: 'blocked' }, null);
+  assert.equal(blockedRes.verdict, 'FAIL_HOLD_ESCROW');
+  assert.equal(blockedRes.totalReleasedBase.rat, '0/1');
+  assert.equal(blockedRes.certificateVerified, true);
+  assert.ok(blockedRes.tranches.every((t) => t.amountDec === '0.00'));
+
+  const cleanRes = await auditMilestoneEscrowDagAction({ mode: 'clean' }, null);
+  assert.equal(cleanRes.verdict, 'VERIFIED_RELEASE_ESCROW');
+  assert.equal(cleanRes.totalReleasedBase.dec, '108820.03');
+  assert.equal(cleanRes.certificateVerified, true);
+  assert.equal(verifyMilestoneCertificate(cleanRes), true);
+});
+
+test('15. Live mocked Jira multi-currency + issuelinks DAG integration in auditMilestoneEscrowDagAction & preview HTTP endpoint', async () => {
+  const fakeForgeApi = {
+    route: (strings, ...vals) => strings.reduce((acc, s, i) => acc + s + (vals[i] !== undefined ? vals[i] : ''), ''),
+    asUser: () => ({
+      requestTeamworkGraph: async () => ({ data: { echo: 'twg-ok' } }),
+      requestJira: async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          issues: [
+            {
+              key: 'FIN-10',
+              fields: {
+                summary: 'US Ledger Core [$10,000.00]',
+                status: { name: 'Done' },
+                issuetype: { name: 'Task' },
+                issuelinks: [],
+              },
+            },
+            {
+              key: 'FIN-11',
+              fields: {
+                summary: 'EU Settlement Adapter [€5,000.00]',
+                status: { name: 'Done' },
+                issuetype: { name: 'Task' },
+                issuelinks: [{ inwardIssue: { key: 'FIN-10' } }],
+              },
+            },
+          ],
+        }),
+      }),
+    }),
+  };
+
+  const liveEscrow = await auditMilestoneEscrowDagAction(
+    { projectKey: 'FIN', approvedBudget: '$20,000.00', claimedTotal: '$15,400.00' },
+    fakeForgeApi
+  );
+  assert.equal(liveEscrow.verdict, 'VERIFIED_RELEASE_ESCROW');
+  assert.equal(liveEscrow.totalReleasedBase.dec, '15400.00');
+  assert.equal(liveEscrow.certificateVerified, true);
+
+  const server = createLocalPreviewServer();
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address();
+  try {
+    const res = await fetch(`http://127.0.0.1:${port}/api/invoke`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ method: 'auditMilestoneEscrowDag', payload: { mode: 'clean' } }),
+    });
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.verdict, 'VERIFIED_RELEASE_ESCROW');
+    assert.equal(body.certificateVerified, true);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test('16. Cold-Eye Syntax & Atlassian @forge/manifest FullValidationProcessor gate across all JS and manifest.yml', async () => {
+  const cp = require('node:child_process');
+  const rootDir = path.join(__dirname, '..');
+  const jsFiles = [
+    'src/veritas_exact_math.js',
+    'src/veritas_milestone_escrow_dag.js',
+    'src/index.js',
+    'static/veritas-ui/app.js',
+    'scripts/preview_server.js',
+    'tests/veritas.test.js',
+  ];
+  for (const rel of jsFiles) {
+    const chk = cp.spawnSync(process.execPath, ['--check', path.join(rootDir, rel)], { encoding: 'utf8' });
+    assert.equal(chk.status, 0, `Syntax check failed on ${rel}: ${chk.stderr}`);
+  }
+
+  const fm = require('@forge/manifest');
+  const processor = new fm.FullValidationProcessor();
+  const res = await processor.process(path.join(rootDir, 'manifest.yml'));
+  const unexpectedErrors = (res.errors || []).filter(
+    (e) => !String(e.message || '').includes("additional property 'rovo'")
+  );
+  assert.deepEqual(unexpectedErrors, [], `Forge manifest schema errors: ${JSON.stringify(unexpectedErrors)}`);
 });

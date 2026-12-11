@@ -5,8 +5,8 @@
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./LICENSE)
 [![Forge Runtime: nodejs24.x](https://img.shields.io/badge/Atlassian_Forge-nodejs24.x_%C2%B7_Runs_on_Atlassian-0052CC)](./manifest.yml)
-[![Rovo + MCP Ready](https://img.shields.io/badge/Rovo_Agent_%2B_MCP-3_Verified_Tools-10B981)](./SKILL.md)
-[![Tests: 7/7 Passing](https://img.shields.io/badge/node_--test-7%2F7_PASSED-success)](./tests/veritas.test.js)
+[![Rovo + MCP Ready](https://img.shields.io/badge/Rovo_Agent_%2B_MCP-4_Verified_Tools-10B981)](./SKILL.md)
+[![Tests: 16/16 + 8/8 Mutants](https://img.shields.io/badge/node_--test-16%2F16_PASSED_%C2%B7_8%2F8_MUTANTS_KILLED-success)](./tests/veritas.test.js)
 
 ### Live Forge Production Installation Link & Demo Video
 - **Public YouTube Demo Video (`0:47` HD):** [`https://youtu.be/tCf6M0L4y6Y`](https://youtu.be/tCf6M0L4y6Y)
@@ -44,17 +44,18 @@ When finance, legal, compliance, and release-engineering teams prepare **CFO Rel
 
 | Forge Capability | Module Key in `manifest.yml` | Purpose |
 | :--- | :--- | :--- |
-| **Atlassian Rovo Agent** | `rovo:agent` (`veritas-pacioli-auditor`) | Conversational financial & compliance auditor inside Jira and Confluence that delegates all math and citation checks to deterministic actions. |
-| **Atlassian MCP Server** | `rovo:mcp` (`veritas-mcp-server` + [`SKILL.md`](./SKILL.md)) | Exposes 3 managed MCP tools (`app.rovo` tag `veritas`) to Rovo Studio and external MCP clients (Claude Desktop, Claude Code, Cursor). |
-| **Reusable Forge Actions** | `action` (3 deterministic tools) | `audit-epic-pacioli-ledger`, `verify-confluence-citations`, and `verify-cryptographic-receipt`. |
-| **Teamwork Graph Context** | `requestTeamworkGraph` + `read:graph:*` scopes | Queries unified Jira work-item and Confluence page graph context alongside Jira v3 & Confluence v2 REST APIs. |
-| **Jira & Confluence Custom UI** | `jira:issuePanel` & `confluence:contentBylineItem` | Interactive visual release gate right inside Jira issues and Confluence page bylines with 1-click drift detection, reconciliation, and Ed25519 signature verification. |
+| **Atlassian Rovo Agent** | `rovo:agent` (`veritas-pacioli-auditor`) | Conversational financial, Teamwork Graph DAG & compliance auditor inside Jira and Confluence that delegates all math, graph, and citation checks to deterministic actions. |
+| **Atlassian MCP Server** | `rovo:mcp` (`veritas-mcp-server` + [`SKILL.md`](./SKILL.md)) | Exposes 4 managed MCP tools (`app.rovo` tag `veritas`) to Rovo Studio and external MCP clients (Claude Desktop, Claude Code, Cursor). |
+| **Reusable Forge Actions** | `action` (4 deterministic tools) | `audit-epic-pacioli-ledger`, `verify-confluence-citations`, `verify-cryptographic-receipt`, and `audit-milestone-escrow-dag` (`HU-VERITAS-MILESTONE-ESCROW-DAG/1.0`). |
+| **Teamwork Graph Context & DAG** | `requestTeamworkGraph` + `read:graph:*` scopes | Queries unified Jira work-item and Confluence page graph context, verifies lexicographical Kahn topological order, iterative Tarjan SCC cycle absence, and transitive upstream blocker resolution. |
+| **Jira & Confluence Custom UI** | `jira:issuePanel` & `confluence:contentBylineItem` | Interactive visual release & multi-currency milestone escrow gate right inside Jira issues and Confluence page bylines with 1-click drift detection, Cost-Zero-Stop tranche hold, and 7-leaf RFC 6962 + Ed25519 verification. |
 
-### Mathematical & Cryptographic Guarantees (`src/veritas_exact_math.js`)
-- **Pure `BigInt` Rational Field ($\mathbb{Q}$):** Every dollar, euro, percentage, fraction (`1/3`), and accounting negative (`($1,250.75)`) is reduced by Euclid's `gcdBigInt` to canonical $p/q \in \mathbb{Q}$ with $q > 0, \gcd(|p|, q) = 1$. Zero IEEE-754 `Number` arithmetic is ever used for ledger sums or variances.
-- **Pacioli Double-Entry Invariant:** Enforces $\sum \text{Debits} - \sum \text{Credits} = 0/1$ and flags even a `$0.01` (`1/100`) discrepancy.
-- **RFC 6962 Domain-Separated Binary Merkle Tree:** Commits every audited Jira work item and cited Confluence claim with `0x00` leaf prefixing and `0x01` internal node prefixing (`SHA-256`).
-- **RFC 8785 Canonical JSON (JCS) + Ed25519 (RFC 8032) Signature:** Produces an independently verifiable `HU-PACIOLI-VERITAS-FORGE-v1.0` receipt using Node's native `node:crypto` module.
+### Mathematical, Graph & Cryptographic Guarantees (`src/veritas_exact_math.js` & `src/veritas_milestone_escrow_dag.js`)
+- **Pure `BigInt` Rational Field ($\mathbb{Q}$):** Every dollar, euro, pound, yen, percentage, fraction (`1/3`, `27/25`), and accounting negative (`($1,250.75)`) is reduced by Euclid's `gcdBigInt` to canonical $p/q \in \mathbb{Q}$ with $q > 0, \gcd(|p|, q) = 1$ and exact half-to-even `BigInt` banker's rounding. Zero IEEE-754 `Number` float arithmetic is ever used.
+- **Multi-Currency Pacioli Double-Entry & Cost-Zero-Stop Milestone Escrow:** Reconciles multi-currency Jira Epics (`USD`, `EUR`, `GBP`, `JPY`, `USDC`) into base currency, enforcing $\sum \text{Debits} - \sum \text{Credits} = 0/1$ and locking `100%` of milestone escrow tranches at `0/1` (`$0.00`) if even a `$0.01` drift, phantom citation, leaked secret/PII, or transitive Teamwork Graph blocker exists.
+- **Teamwork Graph Acyclic Dependency Verifier:** Computes deterministic lexicographical Kahn topological order (`LexMinHeap`) and iterative Tarjan strongly connected components (`SCC`) to expose dependency cycles and unfinished upstream blockers before CFO/release sign-off.
+- **7-Leaf RFC 6962 Domain-Separated Binary Merkle Tree + Constant-Time Proofs:** Commits every pillar (`spec_seal`, `multicurrency_ledger`, `teamwork_graph_dag`, `sanctuary_secret_scan`, `governance_gates`, `escrow_tranches`, `verdict_summary`) with `0x00` leaf prefixing, `0x01` internal node prefixing (`SHA-256`), $O(\log N)$ odd-tree inclusion proofs, and `crypto.timingSafeEqual`.
+- **RFC 8785 Canonical JSON (JCS) + Ed25519 (RFC 8032) Signature + 8/8 Adversarial Mutants Killed:** Produces independently verifiable `HU-PACIOLI-VERITAS-FORGE-v1.0` and `HU-VERITAS-MILESTONE-ESCROW-DAG/1.0` certificates using Node's native `node:crypto` module, with a built-in self-test suite killing `8/8` adversarial mutants (`M01..M08`) in `< 50 ms`.
 
 ---
 
@@ -62,29 +63,31 @@ When finance, legal, compliance, and release-engineering teams prepare **CFO Rel
 
 ```text
 veritas-forge-atlassian/
-├── manifest.yml                  # Forge manifest: rovo:agent, rovo:mcp, 3 actions, Jira & Confluence UI, Teamwork Graph scopes
-├── SKILL.md                      # Open Agent / Atlassian MCP skill specification for external AI clients
-├── package.json                  # Forge dependencies & zero-cost local test/preview scripts
+├── manifest.yml                       # Forge manifest: rovo:agent, rovo:mcp (4 tools), 4 actions, Jira & Confluence UI, Teamwork Graph scopes
+├── SKILL.md                           # Open Agent / Atlassian MCP skill specification for external AI clients
+├── package.json                       # Forge dependencies & zero-cost local test/mutant/preview scripts
 ├── src/
-│   ├── veritas_exact_math.js     # Pure BigInt Rational (Q), Pacioli ledger, Citation Guard, RFC 8785 JCS, RFC 6962 Merkle, Ed25519
-│   └── index.js                  # Forge Rovo/MCP action handlers, Teamwork Graph & Jira/Confluence API bridge, Custom UI resolver
+│   ├── veritas_exact_math.js          # Pure BigInt Rational (Q), Pacioli ledger, Citation Guard, RFC 8785 JCS, RFC 6962 Merkle, Ed25519
+│   ├── veritas_milestone_escrow_dag.js# 368-Titan Multi-Currency Q Rollup, Teamwork Graph Kahn/Tarjan DAG, Zero-PII/Secret Scan & 7-Leaf Escrow Gate
+│   └── index.js                       # Forge Rovo/MCP action handlers (4 tools), Teamwork Graph & Jira/Confluence API bridge, Custom UI resolver
 ├── static/veritas-ui/
-│   ├── index.html                # Custom UI for Jira Issue Panel & Confluence Content Byline
-│   ├── app.js                    # Interactive inspector + live Ed25519 signature verification
-│   └── icon.svg                  # Vector Q-Shield icon
+│   ├── index.html                     # Custom UI for Jira Issue Panel & Confluence Content Byline (5 interactive actions)
+│   ├── app.js                         # Interactive inspector + Multi-Currency Escrow Gate + Ed25519 & 7-Leaf Merkle verification
+│   └── icon.svg                       # Vector Q-Shield icon
 ├── scripts/
-│   └── preview_server.js         # Zero-cost local HTTP inspector (http://127.0.0.1:8788) for judges & offline testing
+│   └── preview_server.js              # Zero-cost local HTTP inspector (http://127.0.0.1:8788) for judges & offline testing
 └── tests/
-    └── veritas.test.js           # 7/7 deterministic Node.js unit & integration tests
+    └── veritas.test.js                # 16/16 deterministic Node.js unit, manifest & UI syntax tests + 8/8 adversarial mutants killed
 ```
 
 ---
 
 ## 4. Quick Start: Local Verification & Atlassian Forge Deployment
 
-### A. Run the Deterministic Test Suite (0 ms network, 100% offline)
+### A. Run the Deterministic 16-Test Suite & 8/8 Adversarial Mutation Kill Suite (0 ms network, 100% offline)
 ```bash
 npm test
+npm run test:mutants
 ```
 
 ### B. Launch the Interactive Local Inspector (`http://127.0.0.1:8788`)

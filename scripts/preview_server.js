@@ -16,6 +16,7 @@ const {
   auditEpicLedgerAction,
   verifyConfluenceCitationsAction,
   verifyReceiptAction,
+  auditMilestoneEscrowDagAction,
 } = require('../src/index');
 
 const STATIC_DIR = path.join(__dirname, '..', 'static', 'veritas-ui');
@@ -37,6 +38,8 @@ function createLocalPreviewServer() {
             ok: true,
             app: 'veritas-forge-atlassian',
             standard: 'HU-PACIOLI-VERITAS-FORGE-v1.0',
+            escrowDagStandard: 'HU-VERITAS-MILESTONE-ESCROW-DAG/1.0',
+            mcpToolsCount: 4,
             modules: ['rovo:agent', 'rovo:mcp', 'action', 'jira:issuePanel', 'confluence:contentBylineItem'],
           })
         );
@@ -66,6 +69,8 @@ function createLocalPreviewServer() {
           result = await auditEpicLedgerAction(payload || {}, null);
         } else if (method === 'verifyReceipt') {
           result = await verifyReceiptAction(payload || {});
+        } else if (method === 'auditMilestoneEscrowDag') {
+          result = await auditMilestoneEscrowDagAction(payload || {}, null);
         } else {
           res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
           res.end(JSON.stringify({ error: `Unknown method: ${method}` }));

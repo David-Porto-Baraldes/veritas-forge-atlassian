@@ -13,6 +13,13 @@ const {
   verifyVeritasReceipt,
 } = require('./veritas_exact_math');
 
+const {
+  RationalQ,
+  evaluateMilestoneEscrowGate,
+  verifyMilestoneCertificate,
+  runSelfTests: runMilestoneEscrowSelfTests,
+} = require('./veritas_milestone_escrow_dag');
+
 /**
  * Lazy-load @forge/api and @forge/resolver so local `node --test` suites run
  * deterministically at 0 ms with zero Forge sandbox runtime mocking required.
@@ -143,7 +150,7 @@ async function fetchJiraWorkItems(forgeApi, { projectKey, epicKey, issueKeys } =
   const res = await forgeApi
     .asUser()
     .requestJira(
-      route`/rest/api/3/search/jql?jql=${jql}&maxResults=50&fields=summary,status,issuetype,description,parent`
+      route`/rest/api/3/search/jql?jql=${jql}&maxResults=50&fields=summary,status,issuetype,description,parent,issuelinks`
     );
 
   if (!res.ok) {
@@ -151,13 +158,29 @@ async function fetchJiraWorkItems(forgeApi, { projectKey, epicKey, issueKeys } =
   }
   const data = await res.json();
   const issues = Array.isArray(data.issues) ? data.issues : [];
-  return issues.map((iss) => ({
-    key: iss.key,
-    summary: (iss.fields && iss.fields.summary) || iss.key,
-    status: (iss.fields && iss.fields.status && iss.fields.status.name) || 'Open',
-    issueType: (iss.fields && iss.fields.issuetype && iss.fields.issuetype.name) || 'Task',
-    amount: extractIssueFinancialAmount(iss),
-  }));
+  return issues.map((iss) => {
+    const rawLinks = (iss.fields && Array.isArray(iss.fields.issuelinks)) ? iss.fields.issuelinks : [];
+    const dependsOn = [];
+    for (const lnk of rawLinks) {
+      if (lnk && lnk.inwardIssue && lnk.inwardIssue.key) {
+        dependsOn.push(String(lnk.inwardIssue.key).trim().toUpperCase());
+      }
+    }
+    const rawAmt = extractIssueFinancialAmount(iss);
+    let currency = 'USD';
+    if (/€|\bEUR\b/i.test(rawAmt)) currency = 'EUR';
+    else if (/£|\bGBP\b/i.test(rawAmt)) currency = 'GBP';
+    else if (/¥|\bJPY\b/i.test(rawAmt)) currency = 'JPY';
+    return {
+      key: iss.key,
+      summary: (iss.fields && iss.fields.summary) || iss.key,
+      status: (iss.fields && iss.fields.status && iss.fields.status.name) || 'Open',
+      issueType: (iss.fields && iss.fields.issuetype && iss.fields.issuetype.name) || 'Task',
+      amount: rawAmt,
+      currency,
+      dependsOn,
+    };
+  });
 }
 
 /**
@@ -380,6 +403,149 @@ async function verifyReceiptAction(payload = {}) {
 }
 
 /**
+ * Built-in 4-currency (`USD`, `EUR`, `GBP`, `JPY`) + 6-node Teamwork Graph DAG sample
+ * for the 368-Titan Milestone Escrow Gate (`blocked` vs `clean`).
+ */
+function getMilestoneEscrowSampleScenario(mode = 'clean') {
+  const isBlocked = mode === 'blocked';
+  return {
+    ledger: {
+      epicKey: 'FIN-2026-GLOBAL',
+      baseCurrency: 'USD',
+      fxRatesToBase: { USD: '1', EUR: '27/25', GBP: '63/50', JPY: '1/150', USDC: '1' },
+      approvedBudgetBase: '$125,000.00',
+      claimedExecutiveTotalBase: isBlocked ? '$108,820.00' : '$108,820.03',
+      workItems: [
+        { id: 'FIN-101', currency: 'USD', amount: '$42,333.34' },
+        { id: 'FIN-102', currency: 'EUR', amount: '€25,000.00' },
+        { id: 'FIN-103', currency: 'GBP', amount: '£20,000.00' },
+        { id: 'FIN-104', currency: 'JPY', amount: '¥2,143,003.50' },
+      ],
+    },
+    dag: {
+      nodes: [
+        { key: 'CONF-ARCH-01', kind: 'confluence_page', status: 'Approved', requiredForRelease: true, dependsOn: [] },
+        { key: 'FIN-101', kind: 'jira_issue', status: 'Done', requiredForRelease: true, dependsOn: ['CONF-ARCH-01'] },
+        { key: 'FIN-102', kind: 'jira_issue', status: isBlocked ? 'In Progress' : 'Done', requiredForRelease: true, dependsOn: ['CONF-ARCH-01'] },
+        { key: 'FIN-103', kind: 'jira_issue', status: 'Resolved', requiredForRelease: true, dependsOn: ['FIN-101', 'FIN-102'] },
+        { key: 'FIN-104', kind: 'jira_issue', status: 'Closed', requiredForRelease: true, dependsOn: ['FIN-102'] },
+        { key: 'CONF-CFO-SIGNOFF', kind: 'confluence_page', status: 'Verified', requiredForRelease: true, dependsOn: ['FIN-103', 'FIN-104'] },
+      ],
+      citedKeys: isBlocked
+        ? ['CONF-ARCH-01', 'FIN-101', 'FIN-103', 'FIN-409', 'CONF-CFO-SIGNOFF']
+        : ['CONF-ARCH-01', 'FIN-101', 'FIN-102', 'FIN-103', 'FIN-104', 'CONF-CFO-SIGNOFF'],
+    },
+    metadata: {
+      releaseTag: 'fin-global-q4-2026',
+      memo: 'Multi-currency CFO & Release Engineering Milestone Escrow Gate across Jira & Confluence Teamwork Graph',
+    },
+    governance: {
+      ciChecksPassed: true,
+      securityReviewApproved: true,
+    },
+    tranches: [
+      { name: 'engineering_delivery', share: '1/2' },
+      { name: 'qa_security_reserve', share: '1/4' },
+      { name: 'compliance_operations', share: '1/4' },
+    ],
+  };
+}
+
+/**
+ * Rovo Action & Atlassian MCP Tool #4 (368-Titan Crown Engine):
+ * `audit-milestone-escrow-dag`
+ * Evaluates a multi-currency Jira Epic (`USD`, `EUR`, `GBP`, `JPY`, `USDC`) + Atlassian Teamwork Graph
+ * dependency DAG + Zero-PII/Secret Sanctuary scan + Cost-Zero-Stop milestone tranche escrow gate,
+ * returning an independently verifiable 7-leaf RFC 6962 Merkle + Ed25519 certificate.
+ */
+async function auditMilestoneEscrowDagAction(payload = {}, forgeApiOverride = undefined) {
+  const forgeApi = forgeApiOverride !== undefined ? forgeApiOverride : getForgeApi();
+  let gateInput = null;
+  let dataSource = 'direct-escrow-payload';
+  let twgStatus = { available: false, source: 'local-deterministic' };
+
+  if (payload && payload.ledger && payload.dag) {
+    gateInput = {
+      ledger: payload.ledger,
+      dag: payload.dag,
+      metadata: payload.metadata || {},
+      governance: payload.governance || {
+        ciChecksPassed: payload.ciChecksPassed !== false,
+        securityReviewApproved: payload.securityReviewApproved !== false,
+      },
+      tranches: payload.tranches,
+    };
+  } else if (forgeApi && (payload.projectKey || payload.epicKey)) {
+    const projectKey = payload.projectKey ? String(payload.projectKey).trim() : '';
+    const epicKey = payload.epicKey ? String(payload.epicKey).trim() : '';
+    twgStatus = await queryTeamworkGraphContext(forgeApi, epicKey || projectKey || 'escrow-dag');
+    const liveIssues = await fetchJiraWorkItems(forgeApi, { projectKey, epicKey });
+    if (liveIssues.length > 0) {
+      const cleanNumberStr = (raw) => {
+        const m = String(raw || '0').match(/-?\d[\d,]*(?:\.\d+)?/);
+        return m ? m[0].replace(/,/g, '') : '0.00';
+      };
+      const knownKeys = new Set(liveIssues.map((i) => i.key));
+      gateInput = {
+        ledger: {
+          epicKey: epicKey || projectKey || 'JIRA-EPIC',
+          baseCurrency: payload.baseCurrency || 'USD',
+          fxRatesToBase: payload.fxRatesToBase || { USD: '1', EUR: '27/25', GBP: '63/50', JPY: '1/150', USDC: '1' },
+          approvedBudgetBase: payload.approvedBudget || undefined,
+          claimedExecutiveTotalBase: payload.claimedTotal || undefined,
+          workItems: liveIssues.map((iss) => ({
+            id: iss.key,
+            currency: iss.currency || 'USD',
+            amount: cleanNumberStr(iss.amount),
+          })),
+        },
+        dag: {
+          nodes: liveIssues.map((iss) => ({
+            key: iss.key,
+            kind: 'jira_issue',
+            status: iss.status,
+            requiredForRelease: true,
+            dependsOn: (iss.dependsOn || []).filter((k) => knownKeys.has(k)),
+          })),
+          citedKeys: Array.isArray(payload.citedKeys) ? payload.citedKeys : liveIssues.map((i) => i.key),
+        },
+        metadata: {
+          memo: payload.memo || `Live Jira & Teamwork Graph Escrow Audit (${epicKey || projectKey})`,
+        },
+        governance: {
+          ciChecksPassed: payload.ciChecksPassed !== false,
+          securityReviewApproved: payload.securityReviewApproved !== false,
+        },
+      };
+      dataSource = 'live-jira-and-teamwork-graph';
+    }
+  }
+
+  if (!gateInput) {
+    const mode = payload && payload.mode === 'blocked' ? 'blocked' : 'clean';
+    gateInput = getMilestoneEscrowSampleScenario(mode);
+    if (payload && payload.approvedBudget) {
+      gateInput.ledger.approvedBudgetBase = payload.approvedBudget;
+    }
+    if (payload && payload.claimedTotal) {
+      gateInput.ledger.claimedExecutiveTotalBase = payload.claimedTotal;
+    }
+    dataSource = `built-in-368-titan-escrow-fixture-${mode}`;
+  }
+
+  const evaluation = evaluateMilestoneEscrowGate(gateInput);
+  const certificateVerified = verifyMilestoneCertificate(evaluation);
+
+  return {
+    tool: 'veritas.audit_milestone_escrow_dag',
+    dataSource,
+    teamworkGraph: twgStatus,
+    certificateVerified,
+    ...evaluation,
+  };
+}
+
+/**
  * Build the Forge Custom UI `@forge/resolver` handler for the Jira Issue Panel
  * and Confluence Content Byline / Macro UI.
  */
@@ -452,6 +618,10 @@ function buildCustomUiResolverHandler() {
     return verifyReceiptAction(payload);
   });
 
+  resolver.define('auditMilestoneEscrowDag', async ({ payload }) => {
+    return auditMilestoneEscrowDagAction(payload || {}, getForgeApi());
+  });
+
   return resolver.getDefinitions();
 }
 
@@ -459,10 +629,15 @@ const uiResolverHandler = buildCustomUiResolverHandler();
 
 module.exports = {
   Rational,
+  RationalQ,
   extractIssueFinancialAmount,
   getEnterpriseSampleScenario,
+  getMilestoneEscrowSampleScenario,
   auditEpicLedgerAction,
   verifyConfluenceCitationsAction,
   verifyReceiptAction,
+  auditMilestoneEscrowDagAction,
+  verifyMilestoneCertificate,
+  runMilestoneEscrowSelfTests,
   uiResolverHandler,
 };

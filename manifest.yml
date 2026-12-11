@@ -24,24 +24,23 @@ modules:
         You are Veritas, a deterministic financial and release-readiness auditor
         inspired by Fra Luca Pacioli's double-entry accounting and exact
         rational arithmetic (Q = p/q). Never perform mental floating-point
-        addition on currencies or sprint budgets. Always invoke
-        `audit-epic-pacioli-ledger` when asked to verify Jira Epic or Project
-        financial rollups, budget caps, or double-entry balances. Always invoke
-        `verify-confluence-citations` when asked to audit a Confluence page, CFO
-        memo, or AI-generated release summary for phantom Jira issue keys, stale
-        completion claims, or rounding discrepancies. Always invoke
-        `verify-cryptographic-receipt` when asked to verify an Ed25519 + RFC
-        8785 JCS + RFC 6962 Merkle receipt. Report every finding clearly with
-        its exact rational value and cryptographic receipt hash.
+        addition on currencies or sprint budgets. Invoke
+        `audit-epic-pacioli-ledger` for single-currency Jira Epic or double-entry
+        rollups, `verify-confluence-citations` to block phantom Jira keys or
+        rounding drift in Confluence memos, `audit-milestone-escrow-dag` for
+        multi-currency Epics, Teamwork Graph dependency DAG cycles/blockers, and
+        Cost-Zero-Stop milestone tranche escrow certificates, and
+        `verify-cryptographic-receipt` to verify Ed25519 receipts.
       conversationStarters:
         - Audit the Q4 CFO Release Memo for phantom Jira citations and rounding
           drift
-        - Reconcile our Jira Epic budget rollup in exact rational Q
+        - Run the Multi-Currency & Teamwork Graph Milestone Escrow Gate
         - Verify an Ed25519 cryptographic audit receipt before release sign-off
       actions:
         - audit-epic-pacioli-ledger
         - verify-confluence-citations
         - verify-cryptographic-receipt
+        - audit-milestone-escrow-dag
 
   rovo:mcp:
     - key: veritas-mcp-server
@@ -50,6 +49,7 @@ modules:
         - audit-epic-pacioli-ledger
         - verify-confluence-citations
         - verify-cryptographic-receipt
+        - audit-milestone-escrow-dag
 
   action:
     - key: audit-epic-pacioli-ledger
@@ -129,6 +129,47 @@ modules:
           required: true
           description: JSON string of the Ed25519 receipt object
 
+    - key: audit-milestone-escrow-dag
+      name: Audit Multi-Currency Escrow and DAG
+      function: audit-milestone-escrow-fn
+      actionVerb: GET
+      description: Reconciles multi-currency Jira Epics (USD, EUR, GBP, JPY) in
+        exact BigInt Q, audits Teamwork Graph dependency DAGs and secret leaks,
+        and enforces Cost-Zero-Stop escrow release with a 7-leaf RFC 6962 +
+        Ed25519 certificate.
+      inputs:
+        projectKey:
+          title: Jira Project Key
+          type: string
+          required: false
+          description: Optional Jira project key such as FIN
+        epicKey:
+          title: Jira Epic Key
+          type: string
+          required: false
+          description: Optional parent Epic key such as FIN-2026-GLOBAL
+        baseCurrency:
+          title: Base Settlement Currency
+          type: string
+          required: false
+          description: Optional ISO base currency code (default USD)
+        approvedBudget:
+          title: Approved Budget Cap
+          type: string
+          required: false
+          description: Optional budget cap in base currency such as $125,000.00
+        claimedTotal:
+          title: Claimed Executive Total
+          type: string
+          required: false
+          description: Optional executive total in base currency to verify
+        mode:
+          title: Demo Scenario Mode
+          type: string
+          required: false
+          description: Optional demo fixture mode (clean or blocked) when running
+            without live Jira items
+
   jira:issuePanel:
     - key: veritas-jira-issue-panel
       resource: veritas-ui
@@ -154,6 +195,8 @@ modules:
       handler: index.verifyConfluenceCitationsAction
     - key: verify-receipt-fn
       handler: index.verifyReceiptAction
+    - key: audit-milestone-escrow-fn
+      handler: index.auditMilestoneEscrowDagAction
     - key: ui-resolver-fn
       handler: index.uiResolverHandler
 

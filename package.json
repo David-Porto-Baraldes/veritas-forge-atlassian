@@ -1,13 +1,14 @@
 {
   "name": "veritas-forge-atlassian",
-  "version": "1.0.0",
-  "description": "Zero-Float Pacioli Exact Rational (Q = p/q) Budget Auditor & Confluence Citation Anti-Hallucination Verifier for Atlassian Forge, Rovo Agents, Atlassian MCP, and Teamwork Graph.",
+  "version": "1.1.0",
+  "description": "Zero-Float Pacioli Exact Rational (Q = p/q) Multi-Currency Auditor, Teamwork Graph Dependency DAG Verifier & Milestone Escrow Gate for Atlassian Forge, Rovo Agents, and Atlassian MCP.",
   "main": "src/index.js",
   "license": "Apache-2.0",
   "author": "David Porto Baraldes",
   "type": "commonjs",
   "scripts": {
     "test": "node --test tests/veritas.test.js",
+    "test:mutants": "node --disallow-code-generation-from-strings src/veritas_milestone_escrow_dag.js",
     "preview": "node scripts/preview_server.js",
     "forge:lint": "forge lint"
   },

@@ -14,7 +14,7 @@ Use this skill whenever an AI coding agent, CFO workflow assistant, release mana
 
 ## Core Rule: Never Use Floating-Point Arithmetic on Budgets or Release Gates
 
-Large Language Models and IEEE-754 binary floats (`0.1 + 0.2 !== 0.3`) silently introduce penny rounding errors, phantom Jira issue keys, and stale workflow status claims in executive summaries. Always delegate numerical reconciliation and citation checks to the three managed **Veritas Atlassian MCP** tools:
+Large Language Models and IEEE-754 binary floats (`0.1 + 0.2 !== 0.3`) silently introduce penny rounding errors, phantom Jira issue keys, and stale workflow status claims in executive summaries. Always delegate numerical reconciliation and citation checks to the four managed **Veritas Atlassian MCP** tools:
 
 ### 1. `audit-epic-pacioli-ledger`
 - **When to call:** Whenever verifying a Jira Epic rollup, sprint financial ledger, double-entry balance (`Debits == Credits`), or comparing a claimed report total against actual Jira child tasks.
@@ -42,3 +42,12 @@ Large Language Models and IEEE-754 binary floats (`0.1 + 0.2 !== 0.3`) silently 
 - **Inputs:**
   - `signedPayload`: Canonical JSON string of the signed audit fields.
   - `receipt`: JSON string of the Ed25519 receipt (`publicKeyHex`, `payloadSha256`, `signatureHex`).
+
+### 4. `audit-milestone-escrow-dag` (`HU-VERITAS-MILESTONE-ESCROW-DAG/1.0`)
+- **When to call:** Whenever reconciling a **multi-currency Jira Epic** (`USD`, `EUR`, `GBP`, `JPY`, `USDC`), verifying **Atlassian Teamwork Graph dependency DAGs** (cycle detection + transitive upstream blocker propagation), scanning release notes for leaked API tokens (`ATATT...`) or PII, and enforcing a **Cost-Zero-Stop milestone tranche escrow gate** (`1/2`, `1/4`, `1/4`).
+- **Inputs:**
+  - `projectKey` / `epicKey` *(optional)*: Live Jira project or parent Epic key.
+  - `baseCurrency` *(optional)*: Settlement currency code (default `"USD"`).
+  - `approvedBudget` / `claimedTotal` *(optional)*: Cap and executive claimed total in base currency.
+  - `mode` *(optional)*: `"clean"` or `"blocked"` built-in 4-currency Teamwork Graph demo fixture.
+- **Guarantee:** Zero float literals (`BigInt` `RationalQ` banker's rounding), lexicographical Kahn topological order + iterative Tarjan SCC cycle extraction, 7-leaf `RFC 6962` (`0x00`/`0x01`) Merkle certificate with $O(\log N)$ inclusion proofs, `crypto.timingSafeEqual`, and `Ed25519` signature verification.
